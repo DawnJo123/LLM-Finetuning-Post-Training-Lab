@@ -96,6 +96,37 @@ def evaluate_check(response: str, check: dict) -> dict:
             and len(table_headers) == len(expected)
         )
 
+    elif check_type == "minimum_table_rows":
+        separator_index = None
+
+        # Find the Markdown table separator row.
+        for index, line in enumerate(lines):
+            if not (line.startswith("|") and line.endswith("|")):
+                continue
+
+            cells = [
+                cell.strip()
+                for cell in line.strip("|").split("|")
+            ]
+
+            if cells and all(
+                re.fullmatch(r":?-{3,}:?", cell)
+                for cell in cells
+            ):
+                separator_index = index
+                break
+
+        # Count actual data rows after the separator.
+        data_rows = []
+
+        if separator_index is not None:
+            for line in lines[separator_index + 1:]:
+                if line.startswith("|") and line.endswith("|"):
+                    data_rows.append(line)
+
+        actual = len(data_rows)
+        passed = actual >= expected
+    
     elif check_type == "no_extra_text":
         is_bullet_list = all(
             re.match(r"^[-*+]\s+", line)

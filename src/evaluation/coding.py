@@ -90,18 +90,35 @@ print(json.dumps({"results": results}))
 '''
 
 
+
 def extract_code(response: str) -> str:
-    """Remove a surrounding Markdown Python code fence if present."""
+    """Extract Python code from a model response."""
 
     response = response.strip()
 
-    match = re.fullmatch(
-        r"```(?:python)?\s*(.*?)\s*```",
+    # Prefer explicitly labelled Python code blocks.
+    matches = re.findall(
+        r"```(?:python|py)\s*(.*?)```",
         response,
         flags=re.DOTALL | re.IGNORECASE,
     )
 
-    return match.group(1).strip() if match else response
+    if matches:
+        return matches[0].strip()
+
+    # Fall back to generic Markdown code blocks.
+    matches = re.findall(
+        r"```\s*(.*?)```",
+        response,
+        flags=re.DOTALL,
+    )
+
+    if matches:
+        return matches[0].strip()
+
+    # Otherwise, assume the entire response is code.
+    return response
+
 
 
 def evaluate_coding(
